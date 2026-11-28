@@ -1,0 +1,5 @@
+faster-whisper==1.2.1
+yt-dlp==2026.11.23
+av>=11,<17
+numpy
+Pillow

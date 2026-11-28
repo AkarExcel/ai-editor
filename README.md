@@ -1,6 +1,58 @@
 # AI Video Editor Workspace
 
-Automated video editing pipeline for talking-to-camera / voiceover reels, implementing [style.md](style.md).
+Automated video editing pipeline for talking-to-camera and voiceover reels, with swappable style guides ([style.md](style.md) and [style-2.md](style-2.md)) and project-local agent skills in [.agents/skills/](.agents/skills/).
+
+---
+
+## Setup & Installation
+
+Run the setup script from the repository root (PowerShell on Windows):
+
+```powershell
+.\setup.ps1
+```
+
+Or install components step by step:
+
+1. **Create working directories:**
+   ```powershell
+   New-Item -ItemType Directory -Force -Path raw, references, done
+   ```
+2. **Install FFmpeg (Gyan Full Build with `libass`) & Node.js LTS:**
+   ```powershell
+   winget install --id Gyan.FFmpeg -e --source winget
+   winget install --id OpenJS.NodeJS.LTS -e --source winget
+   ```
+3. **Create `.venv` (Python 3.12) and install Python dependencies:**
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\python -m pip install -r requirements.txt
+   ```
+   *(Note: `av<17` is pinned in `requirements.txt` for compatibility with `faster-whisper==1.2.1`.)*
+4. **Install KokoClone (`kokoclone/`):**
+   ```powershell
+   git clone https://github.com/Ashish-Patnaik/kokoclone.git kokoclone
+   .\.venv\Scripts\python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+   .\.venv\Scripts\python -m pip install soundfile huggingface_hub gradio kokoro-onnx "misaki[en,zh]" git+https://github.com/frothywater/kanade-tokenizer
+   ```
+5. **Install Node dependencies (Remotion & HyperFrames):**
+   ```powershell
+   npm ci
+   ```
+6. **Agent skills (`.agents/skills/`):**
+   Custom project skills (`edit`, `voice-clone`, `study-style`) and the Remotion + HyperFrames skills are committed under `.agents/skills/` (tracked in `skills-lock.json`). To re-sync external skills from `skills-lock.json`, run:
+   ```powershell
+   npx --yes skills@1.7.0 experimental_install -y
+   ```
+
+---
+
+## Agent Skills (`.agents/skills/`)
+
+* **`/edit`** ([.agents/skills/edit/SKILL.md](.agents/skills/edit/SKILL.md)): Style-swappable reel editing workflow (`style.md`, `style-2.md`, or any custom `style-*.md`). Runs `faster-whisper` word timestamps, asks about doubtful words before rendering subtitles, checks cut points by audio level (keeping the last good take, meaning pauses, breaths, and word endings at `1.0x` voice speed), mixes `references/music.mp3` quietly if present, improves color grading, exports `1080x1920` drafts to `done/draft-v1.mp4` + `done/edit-notes.md`, and iterates (`draft-v2.mp4`, `draft-v3.mp4`, ...).
+* **`/voice-clone`** ([.agents/skills/voice-clone/SKILL.md](.agents/skills/voice-clone/SKILL.md)): Text-to-speech cloning and audio-to-audio voice conversion via `clone_voice.py`.
+* **`/study-style`** ([.agents/skills/study-style/SKILL.md](.agents/skills/study-style/SKILL.md)): Analyzes reference reels in `references/` to produce new swappable `style-*.md` files.
+* **Remotion & HyperFrames skills**: `remotion-best-practices` (+ 13 Remotion sub-skills), `hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`, `reverse-any-video`, `style-sampling`, and `remotion-to-hyperframes`.
 
 ---
 
